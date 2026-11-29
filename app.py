@@ -1,19 +1,11 @@
 
 import streamlit as st
-from PIL import Image
+import cv2
+import numpy as np
 import io
+import matplotlib.pyplot as plt
 
-from image_processing import (
-    grayscale,
-    blur,
-    edge_detection,
-    sharpening,
-    brightness,
-    contrast,
-    rotation,
-    resizing,
-    inversion
-)
+from PIL import Image, ImageEnhance, ImageFilter
 
 
 # --------------------------------------------------
@@ -21,43 +13,37 @@ from image_processing import (
 # --------------------------------------------------
 
 st.set_page_config(
-    page_title="PragyanAI Image Processing Studio",
-    page_icon="",
+    page_title="PragyanAI - Image Processing",
+    page_icon="🧠",
     layout="wide"
 )
 
 
 # --------------------------------------------------
-# APPLICATION HEADER
+# APPLICATION TITLE
 # --------------------------------------------------
 
-st.title(" PragyanAI Image Processing Studio")
+st.title("🧠 PragyanAI")
+st.subheader("Python & Computer Vision Lab")
 
-st.markdown("""
-Explore fundamental Digital Image Processing techniques
-using Python, Pillow and Streamlit.
-
-**Upload → Process → Preview → Download**
-""")
+st.write(
+    "Upload an image and experiment with different "
+    "image processing techniques."
+)
 
 st.divider()
 
 
 # --------------------------------------------------
-# SIDEBAR - IMAGE UPLOAD
+# SIDEBAR
 # --------------------------------------------------
 
-st.sidebar.header(" Image Processing Controls")
+st.sidebar.header("Image Processing Controls")
 
 uploaded_file = st.sidebar.file_uploader(
     "Upload an Image",
-    type=["jpg", "jpeg", "png", "bmp", "webp"]
+    type=["jpg", "jpeg", "png"]
 )
-
-
-# --------------------------------------------------
-# PROCESSING OPERATION
-# --------------------------------------------------
 
 operation = st.sidebar.selectbox(
     "Select Image Processing Operation",
@@ -80,142 +66,142 @@ operation = st.sidebar.selectbox(
 # OPERATION PARAMETERS
 # --------------------------------------------------
 
-processed_image = None
-
-intensity = 50
-angle = 90
-width = 500
-height = 500
-
 if operation == "Blur":
-
-    intensity = st.sidebar.slider(
-        "Blur Intensity",
-        min_value=1,
-        max_value=20,
-        value=5
-    )
-
-elif operation == "Sharpening":
-
-    intensity = st.sidebar.slider(
-        "Sharpening Intensity",
-        min_value=1.0,
-        max_value=5.0,
-        value=2.0,
-        step=0.5
+    blur_value = st.sidebar.slider(
+        "Blur Intensity", 1, 25, 5, step=2
     )
 
 elif operation == "Brightness":
-
-    intensity = st.sidebar.slider(
-        "Brightness",
-        min_value=0.0,
-        max_value=3.0,
-        value=1.5,
-        step=0.1
+    brightness_value = st.sidebar.slider(
+        "Brightness", 0.1, 3.0, 1.5
     )
 
 elif operation == "Contrast":
-
-    intensity = st.sidebar.slider(
-        "Contrast",
-        min_value=0.0,
-        max_value=3.0,
-        value=1.5,
-        step=0.1
+    contrast_value = st.sidebar.slider(
+        "Contrast", 0.1, 3.0, 1.5
     )
 
 elif operation == "Rotation":
-
-    angle = st.sidebar.slider(
-        "Rotation Angle",
-        min_value=0,
-        max_value=360,
-        value=90,
-        step=15
+    rotation_value = st.sidebar.slider(
+        "Rotation Angle", 0, 360, 90
     )
 
 elif operation == "Resizing":
-
-    width = st.sidebar.number_input(
-        "New Width",
-        min_value=1,
-        max_value=4000,
-        value=500
-    )
-
-    height = st.sidebar.number_input(
-        "New Height",
-        min_value=1,
-        max_value=4000,
-        value=500
+    resize_value = st.sidebar.slider(
+        "Resize Percentage", 10, 200, 50
     )
 
 
 # --------------------------------------------------
-# IMAGE PROCESSING FUNCTION
-# --------------------------------------------------
-
-def apply_processing(image, operation):
-
-    if operation == "Original":
-        return image.copy()
-
-    elif operation == "Grayscale":
-        return grayscale(image)
-
-    elif operation == "Blur":
-        return blur(image, intensity)
-
-    elif operation == "Edge Detection":
-        return edge_detection(image)
-
-    elif operation == "Sharpening":
-        return sharpening(image, intensity)
-
-    elif operation == "Brightness":
-        return brightness(image, intensity)
-
-    elif operation == "Contrast":
-        return contrast(image, intensity)
-
-    elif operation == "Rotation":
-        return rotation(image, angle)
-
-    elif operation == "Resizing":
-        return resizing(image, int(width), int(height))
-
-    elif operation == "Inversion":
-        return inversion(image)
-
-    return image.copy()
-
-
-# --------------------------------------------------
-# MAIN APPLICATION
+# IMAGE PROCESSING
 # --------------------------------------------------
 
 if uploaded_file is not None:
 
     try:
 
+        # Read uploaded image
         original_image = Image.open(uploaded_file).convert("RGB")
 
-        processed_image = apply_processing(
-            original_image,
-            operation
-        )
+        processed_image = original_image.copy()
 
         # ------------------------------------------
-        # ORIGINAL AND PROCESSED IMAGE
+        # APPLY SELECTED OPERATION
         # ------------------------------------------
+
+        if operation == "Grayscale":
+
+            processed_image = original_image.convert("L")
+
+        elif operation == "Blur":
+
+            processed_image = original_image.filter(
+                ImageFilter.GaussianBlur(
+                    radius=blur_value
+                )
+            )
+
+        elif operation == "Edge Detection":
+
+            image_array = np.array(original_image)
+
+            edges = cv2.Canny(
+                image_array,
+                100,
+                200
+            )
+
+            processed_image = Image.fromarray(edges)
+
+        elif operation == "Sharpening":
+
+            processed_image = original_image.filter(
+                ImageFilter.SHARPEN
+            )
+
+        elif operation == "Brightness":
+
+            enhancer = ImageEnhance.Brightness(
+                original_image
+            )
+
+            processed_image = enhancer.enhance(
+                brightness_value
+            )
+
+        elif operation == "Contrast":
+
+            enhancer = ImageEnhance.Contrast(
+                original_image
+            )
+
+            processed_image = enhancer.enhance(
+                contrast_value
+            )
+
+        elif operation == "Rotation":
+
+            processed_image = original_image.rotate(
+                rotation_value,
+                expand=True
+            )
+
+        elif operation == "Resizing":
+
+            new_width = int(
+                original_image.width * resize_value / 100
+            )
+
+            new_height = int(
+                original_image.height * resize_value / 100
+            )
+
+            processed_image = original_image.resize(
+                (new_width, new_height)
+            )
+
+        elif operation == "Inversion":
+
+            image_array = np.array(original_image)
+
+            inverted_array = 255 - image_array
+
+            processed_image = Image.fromarray(
+                inverted_array
+            )
+
+
+        # ------------------------------------------
+        # DISPLAY ORIGINAL AND PROCESSED IMAGES
+        # ------------------------------------------
+
+        st.subheader("Image Processing Results")
 
         col1, col2 = st.columns(2)
 
         with col1:
 
-            st.subheader("📷 Original Image")
+            st.markdown("### Original Image")
 
             st.image(
                 original_image,
@@ -224,20 +210,21 @@ if uploaded_file is not None:
 
         with col2:
 
-            st.subheader(" Processed Image")
+            st.markdown("### Processed Image")
 
             st.image(
                 processed_image,
                 use_container_width=True
             )
 
-        st.divider()
 
         # ------------------------------------------
         # IMAGE INFORMATION
         # ------------------------------------------
 
-        st.subheader(" Image Information")
+        st.divider()
+
+        st.subheader("Image Information")
 
         info1, info2, info3, info4 = st.columns(4)
 
@@ -263,11 +250,87 @@ if uploaded_file is not None:
 
         st.write("Selected Operation:", operation)
 
+
+        # ------------------------------------------
+        # 3D IMAGE VISUALIZATION
+        # ------------------------------------------
+
         st.divider()
+
+        st.subheader("3D Image Visualization")
+
+        st.write(
+            "Explore the image as a 3D surface based "
+            "on its pixel intensity."
+        )
+
+        # Convert image into grayscale
+        gray_image = processed_image.convert("L")
+
+        # Convert image into NumPy array
+        image_array = np.array(gray_image)
+
+        # Reduce image resolution for faster plotting
+        step = max(
+            1,
+            max(image_array.shape) // 150
+        )
+
+        image_array = image_array[::step, ::step]
+
+        # Generate coordinate grids
+        height, width = image_array.shape
+
+        X, Y = np.meshgrid(
+            np.arange(width),
+            np.arange(height)
+        )
+
+        # Create 3D figure
+        fig = plt.figure(figsize=(10, 7))
+
+        ax = fig.add_subplot(
+            111,
+            projection="3d"
+        )
+
+        # Generate surface
+        surface = ax.plot_surface(
+            X,
+            Y,
+            image_array,
+            cmap="viridis",
+            edgecolor="none"
+        )
+
+        ax.set_title(
+            "3D Representation of Processed Image"
+        )
+
+        ax.set_xlabel("X - Pixel Position")
+        ax.set_ylabel("Y - Pixel Position")
+        ax.set_zlabel("Pixel Intensity")
+
+        fig.colorbar(
+            surface,
+            ax=ax,
+            shrink=0.5,
+            label="Pixel Intensity"
+        )
+
+        st.pyplot(
+            fig,
+            use_container_width=True
+        )
+
+        plt.close(fig)
+
 
         # ------------------------------------------
         # DOWNLOAD PROCESSED IMAGE
         # ------------------------------------------
+
+        st.divider()
 
         output_buffer = io.BytesIO()
 
@@ -277,16 +340,20 @@ if uploaded_file is not None:
         )
 
         st.download_button(
-            label=" Download Processed Image",
+            label="⬇️ Download Processed Image",
             data=output_buffer.getvalue(),
             file_name="pragyanai_processed_image.png",
             mime="image/png",
             use_container_width=True
         )
 
+
     except Exception as e:
 
-        st.error(f"Error processing image: {e}")
+        st.error(
+            f"Error processing image: {e}"
+        )
+
 
 else:
 
@@ -299,11 +366,14 @@ else:
         "to start image processing."
     )
 
-    st.subheader("Available Image Processing Operations")
+    st.subheader(
+        "Available Image Processing Operations"
+    )
 
     col1, col2, col3 = st.columns(3)
 
     with col1:
+
         st.markdown("""
         **1. Grayscale**
 
@@ -319,6 +389,7 @@ else:
         """)
 
     with col2:
+
         st.markdown("""
         **4. Sharpening**
 
@@ -334,6 +405,7 @@ else:
         """)
 
     with col3:
+
         st.markdown("""
         **7. Rotation**
 
@@ -347,6 +419,12 @@ else:
 
         Invert image colours.
         """)
+
+    st.markdown("""
+    **10. 3D Image Visualization**
+
+    Visualize pixel intensity as a three-dimensional surface.
+    """)
 
 
 # --------------------------------------------------
