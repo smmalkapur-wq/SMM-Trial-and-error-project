@@ -28,7 +28,7 @@ st.subheader("Python & Computer Vision Lab")
 
 st.write(
     "Upload an image and experiment with different "
-    "image processing techniques."
+    "image processing techniques, including 3D visualization."
 )
 
 st.divider()
@@ -61,32 +61,43 @@ operation = st.sidebar.selectbox(
     ]
 )
 
+# Separate 3D visualization option for ORIGINAL image
+show_3d = st.sidebar.checkbox(
+    "Show 3D View of Original Image",
+    value=True
+)
+
 
 # --------------------------------------------------
 # OPERATION PARAMETERS
 # --------------------------------------------------
 
 if operation == "Blur":
+
     blur_value = st.sidebar.slider(
         "Blur Intensity", 1, 25, 5, step=2
     )
 
 elif operation == "Brightness":
+
     brightness_value = st.sidebar.slider(
         "Brightness", 0.1, 3.0, 1.5
     )
 
 elif operation == "Contrast":
+
     contrast_value = st.sidebar.slider(
         "Contrast", 0.1, 3.0, 1.5
     )
 
 elif operation == "Rotation":
+
     rotation_value = st.sidebar.slider(
         "Rotation Angle", 0, 360, 90
     )
 
 elif operation == "Resizing":
+
     resize_value = st.sidebar.slider(
         "Resize Percentage", 10, 200, 50
     )
@@ -100,10 +111,14 @@ if uploaded_file is not None:
 
     try:
 
-        # Read uploaded image
-        original_image = Image.open(uploaded_file).convert("RGB")
+        # Read original uploaded image
+        original_image = Image.open(
+            uploaded_file
+        ).convert("RGB")
 
+        # Keep original image unchanged
         processed_image = original_image.copy()
+
 
         # ------------------------------------------
         # APPLY SELECTED OPERATION
@@ -113,6 +128,7 @@ if uploaded_file is not None:
 
             processed_image = original_image.convert("L")
 
+
         elif operation == "Blur":
 
             processed_image = original_image.filter(
@@ -120,6 +136,7 @@ if uploaded_file is not None:
                     radius=blur_value
                 )
             )
+
 
         elif operation == "Edge Detection":
 
@@ -133,11 +150,13 @@ if uploaded_file is not None:
 
             processed_image = Image.fromarray(edges)
 
+
         elif operation == "Sharpening":
 
             processed_image = original_image.filter(
                 ImageFilter.SHARPEN
             )
+
 
         elif operation == "Brightness":
 
@@ -149,6 +168,7 @@ if uploaded_file is not None:
                 brightness_value
             )
 
+
         elif operation == "Contrast":
 
             enhancer = ImageEnhance.Contrast(
@@ -159,12 +179,14 @@ if uploaded_file is not None:
                 contrast_value
             )
 
+
         elif operation == "Rotation":
 
             processed_image = original_image.rotate(
                 rotation_value,
                 expand=True
             )
+
 
         elif operation == "Resizing":
 
@@ -179,6 +201,7 @@ if uploaded_file is not None:
             processed_image = original_image.resize(
                 (new_width, new_height)
             )
+
 
         elif operation == "Inversion":
 
@@ -252,78 +275,100 @@ if uploaded_file is not None:
 
 
         # ------------------------------------------
-        # 3D IMAGE VISUALIZATION
+        # 3D VISUALIZATION OF ORIGINAL IMAGE
         # ------------------------------------------
 
-        st.divider()
+        if show_3d:
 
-        st.subheader("3D Image Visualization")
+            st.divider()
 
-        st.write(
-            "Explore the image as a 3D surface based "
-            "on its pixel intensity."
-        )
+            st.subheader(
+                "🌐 3D Visualization of Original Image"
+            )
 
-        # Convert image into grayscale
-        gray_image = processed_image.convert("L")
+            st.write(
+                "This 3D surface is generated from the "
+                "original uploaded photograph. Pixel "
+                "brightness determines the surface height."
+            )
 
-        # Convert image into NumPy array
-        image_array = np.array(gray_image)
+            # IMPORTANT:
+            # Use original_image, NOT processed_image
 
-        # Reduce image resolution for faster plotting
-        step = max(
-            1,
-            max(image_array.shape) // 150
-        )
+            gray_image = original_image.convert("L")
 
-        image_array = image_array[::step, ::step]
+            image_array = np.array(gray_image)
 
-        # Generate coordinate grids
-        height, width = image_array.shape
+            # Reduce resolution for faster plotting
+            step = max(
+                1,
+                max(image_array.shape) // 150
+            )
 
-        X, Y = np.meshgrid(
-            np.arange(width),
-            np.arange(height)
-        )
+            image_array = image_array[::step, ::step]
 
-        # Create 3D figure
-        fig = plt.figure(figsize=(10, 7))
+            # Generate X and Y coordinates
+            height, width = image_array.shape
 
-        ax = fig.add_subplot(
-            111,
-            projection="3d"
-        )
+            X, Y = np.meshgrid(
+                np.arange(width),
+                np.arange(height)
+            )
 
-        # Generate surface
-        surface = ax.plot_surface(
-            X,
-            Y,
-            image_array,
-            cmap="viridis",
-            edgecolor="none"
-        )
+            # Create 3D figure
+            fig = plt.figure(
+                figsize=(12, 8)
+            )
 
-        ax.set_title(
-            "3D Representation of Processed Image"
-        )
+            ax = fig.add_subplot(
+                111,
+                projection="3d"
+            )
 
-        ax.set_xlabel("X - Pixel Position")
-        ax.set_ylabel("Y - Pixel Position")
-        ax.set_zlabel("Pixel Intensity")
+            # Create 3D surface
+            surface = ax.plot_surface(
+                X,
+                Y,
+                image_array,
+                cmap="viridis",
+                edgecolor="none",
+                antialiased=True
+            )
 
-        fig.colorbar(
-            surface,
-            ax=ax,
-            shrink=0.5,
-            label="Pixel Intensity"
-        )
+            ax.set_title(
+                "3D Surface of Original Image",
+                fontsize=14
+            )
 
-        st.pyplot(
-            fig,
-            use_container_width=True
-        )
+            ax.set_xlabel("X - Horizontal Pixels")
+            ax.set_ylabel("Y - Vertical Pixels")
+            ax.set_zlabel("Z - Pixel Intensity")
 
-        plt.close(fig)
+            # Set viewing angle
+            ax.view_init(
+                elev=35,
+                azim=-60
+            )
+
+            # Add colour scale
+            fig.colorbar(
+                surface,
+                ax=ax,
+                shrink=0.5,
+                label="Pixel Intensity (0-255)"
+            )
+
+            st.pyplot(
+                fig,
+                use_container_width=True
+            )
+
+            plt.close(fig)
+
+            st.caption(
+                "Note: This is a 3D intensity surface, "
+                "not an actual depth reconstruction of the object."
+            )
 
 
         # ------------------------------------------
@@ -331,6 +376,8 @@ if uploaded_file is not None:
         # ------------------------------------------
 
         st.divider()
+
+        st.subheader("Download Processed Image")
 
         output_buffer = io.BytesIO()
 
@@ -421,9 +468,9 @@ else:
         """)
 
     st.markdown("""
-    **10. 3D Image Visualization**
+    **10. 3D Visualization**
 
-    Visualize pixel intensity as a three-dimensional surface.
+    Generate a 3D intensity surface from the original photograph.
     """)
 
 
